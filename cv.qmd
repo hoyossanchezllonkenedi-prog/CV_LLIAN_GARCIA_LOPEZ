@@ -1,0 +1,131 @@
+---
+name: Llian Carlos
+surname: Garcia Lopez
+position: "Estudiante de Ingeniería Agrónoma"
+address: "Chachapoyas, Amazonas, Perú"
+email: "6013045031@untrm.edu.pe"
+phone: "+51 942850953"
+github: hoyossanchezllonkenedi-prog
+headcolor: "8C1E1E"
+profilepic: foto.jpg
+profilepic-options: [circle, edge, right]
+format:
+  awesomecv-pdf:
+    latex-tinytex: false
+editor_options: 
+  chunk_output_type: console
+execute: 
+  warning: false
+  echo: false
+  message: false
+header-includes:
+  - \usepackage{setspace}
+  - \let\headerfirstnamestyle\headerlastnamestyle
+  - \setstretch{1.25}
+  - \usepackage[dvipsnames]{xcolor}
+  - \usepackage[none]{hyphenat}
+  - \usepackage{pdfpages}
+  - \usepackage{datetime}
+  - \usepackage{fancyhdr}
+  - \usepackage{lastpage}
+  - \pagestyle{fancy}
+  - \fancyhf{}
+  - \fancyfoot[L]{\footnotesize Llian Carlos Garcia Lopez}
+  - \fancyfoot[C]{\footnotesize Curriculum Vitae \textperiodcentered\ \ifcase\month\or Jan\or Feb\or Mar\or Apr\or May\or Jun\or Jul\or Aug\or Sep\or Oct\or Nov\or Dic\fi\ \the\year}
+  - \fancyfoot[R]{\footnotesize \thepage\ | \pageref{LastPage}}
+  - \renewcommand{\headrulewidth}{0pt}
+  - \renewcommand{\footrulewidth}{0pt}
+---
+
+```{r setup}
+#| include: false
+library(tidyverse)
+library(googlesheets4)
+library(vitae)
+
+gs <- as_sheets_id("https://docs.google.com/spreadsheets/d/1dOITfuh6ms38Yf0GwzOGqoJMpgoqBARyemgKJWfekZY/edit")
+
+cv <- range_read(gs, sheet = "cv-sp", col_types = "ccccccccccccc") %>%
+  filter(CHECK == "x") %>%
+  mutate(across(everything(), ~replace_na(.x, "")))
+info <- range_read(gs, sheet = "info", col_types = "ccc") %>%
+  filter(lg %in% c("bt", "sp")) %>%
+  select(INFORMATION, DESCRIPTION) %>%
+  deframe()
+skills <- range_read(gs, sheet = "skills", col_types = "cc") %>%
+  filter(!is.na(SKILL), !is.na(DESCRIPTION))
+```
+
+# Perfil profesional
+
+`r info[["PROFILE_CV"]]`
+
+# Formación académica
+
+::: {.entries style="detailed"}
+```{r}
+cv %>%
+  filter(CATEGORY == "education") %>%
+  detailed_entries(with = POSITION, what = INSTITUTION,
+                   where = LOCATION, when = "2023-I – Actualidad",
+                   why = INFORMATION)
+```
+:::
+
+# Experiencia y proyectos académicos
+
+::: {.entries style="detailed"}
+```{r}
+cv %>%
+  filter(CATEGORY == "project") %>%
+  mutate(DATES = if_else(START == "", "", "2026"),
+         INFO = DESCRIPTION) %>%
+  detailed_entries(with = INFORMATION, what = INSTITUTION,
+                   where = LOCATION, when = DATES, why = INFO)
+```
+:::
+
+```{=latex}
+\newpage
+```
+# Habilidades técnicas
+
+```{r, results='asis'}
+tex <- function(x) {
+  x <- gsub("([&%$#_])", "\\\\\\1", x)
+  gsub("\\s*\\|\\s*", ", ", x)
+}
+
+cat("\\begin{cvskills}\n")
+cat(paste0("\\cvskill{", tex(skills$SKILL), "}{", tex(skills$DESCRIPTION), "}"
+           , collapse = "\n"))
+cat("\n\\end{cvskills}\n")
+```
+# Cursos y certificaciones
+
+::: {.entries style="detailed"}
+```{r}
+cv %>%
+  filter(CATEGORY == "training") %>%
+  detailed_entries(with = POSITION,
+                   what = INSTITUTION,
+                   where = LOCATION,
+                   when = "Diciembre 2026",
+                   why = DESCRIPTION)
+```
+:::
+
+# Idiomas
+
+```{r, results='asis'}
+cat("\\begin{cvskills}\n")
+cat("\\cvskill{Español}{Nativo}\n")
+cat("\\cvskill{Inglés}{Nivel básico - Inglés Básico Intensivo Pregrado (en curso)}\n")
+cat("\\end{cvskills}\n")
+```
+
+```{=latex}
+\clearpage
+\includepdf[pages=-,landscape,pagecommand={\thispagestyle{empty}}]{Certificados/Ciencia y Análisis de Datos.pdf}
+\includepdf[pages=-,landscape,pagecommand={\thispagestyle{empty}}]{Certificados/Presentaciones Efectivas.pdf}
+```
